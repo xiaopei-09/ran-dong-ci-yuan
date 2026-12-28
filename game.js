@@ -286,7 +286,29 @@ const VOICE_ACT_SCRIPTS = {
   demon:   { intro:0.96, mid:0.93, tailPitch:0.87, tailRate:0.82, gapMul:1.30, stage:'碾压' }
 };
 
-Object.values(CHARS).forEach(c=>{ c.chibi = 'assets/chibi/'+c.id+'_s.png'; });
+Object.values(CHARS).forEach(c=>{
+  c.chibi = 'assets/chibi/'+c.id+'_s.png';
+  /* 轻量优化图（由 tools/make_opt_images.py 生成；原始 PNG 立绘与 Q 版原图保持不变，加载失败自动回退） */
+  c.imgOpt = 'assets/opt/'+c.id+'.webp';        // 960px 立绘：标题页 / 角色页 / 训练台 / 剧情
+  c.avatarOpt = 'assets/opt/av_'+c.id+'.webp';  // 128px 头像：列表 / 联机 / 语音气泡 / 图鉴
+  c.qOpt = 'assets/opt/q_'+c.id+'.webp';        // 560px Q 版：Q 版模式展示
+});
+/* 给已有 <img> 设置轻量图，失败时自动回退原图 */
+function setCharImg(el, c, kind){
+  if(!el || !c) return;
+  const k = kind || 'full';
+  const opt = k==='chibi' ? (c.qOpt || c.chibi) : k==='avatar' ? (c.avatarOpt || c.chibi) : (c.imgOpt || c.img);
+  const orig = k==='full' ? c.img : c.chibi;
+  el.onerror = ()=>{ el.onerror = null; if(orig && opt !== orig) el.src = orig; };
+  el.src = opt;
+}
+/* 生成带回退的 <img> 标签 */
+function charImgTag(c, kind, style, alt){
+  const k = kind || 'full';
+  const opt = k==='chibi' ? (c.qOpt || c.chibi) : k==='avatar' ? (c.avatarOpt || c.chibi) : (c.imgOpt || c.img);
+  const orig = k==='full' ? c.img : c.chibi;
+  return `<img src="${opt}" alt="${alt || c.name}"${orig ? ` onerror="this.onerror=null;this.src='${orig}'"` : ''}${style ? ` style="${style}"` : ''}>`;
+}
 
 /* Q 版形象为好感度奖励：好感达标免费解锁，也可用金币提前解锁；未解锁仍可预览，原高清立绘始终保持不变 */
 const CHIBI_AFF_REQUIRE = 25;
@@ -318,8 +340,10 @@ function charOwned(id){ return (S.ownedChars||[]).includes(id); }
 function chibiAff(id){ return S.affinities[id] || 0; }
 function chibiUnlocked(id){ return chibiAff(id) >= CHIBI_AFF_REQUIRE || (S.chibiEarly||[]).includes(id); }
 function avatarHTML(c, style){
-  if(chibiUnlocked(c.id)) return `<img src="${c.chibi}" alt="${c.name}"${style?' style="'+style+'"':''}>`;
-  return `<div class="chibi-lock"${style?' style="'+style+'"':''}><img src="${c.chibi}" alt="${c.name} Q版预览"><span class="lock-badge">🔒</span><small>${chibiAff(c.id)}/${CHIBI_AFF_REQUIRE}</small></div>`;
+  /* 头像统一走 128px 轻量 WebP，失败回退 320px Q 版 PNG；灰度锁仍显示 Q 版预览 */
+  const fb = c.chibi ? ` onerror="this.onerror=null;this.src='${c.chibi}'"` : '';
+  if(chibiUnlocked(c.id)) return `<img src="${(c.avatarOpt||c.chibi)}" alt="${c.name}"${fb}${style?' style="'+style+'"':''}>`;
+  return `<div class="chibi-lock"${style?' style="'+style+'"':''}><img src="${(c.avatarOpt||c.chibi)}" alt="${c.name} Q版预览"${fb}><span class="lock-badge">🔒</span><small>${chibiAff(c.id)}/${CHIBI_AFF_REQUIRE}</small></div>`;
 }
 function earlyUnlockChibi(id){
   const c = CHARS[id]; if(!c || chibiUnlocked(id)) return false;
@@ -876,7 +900,7 @@ function updateHUD(){
   $('voice-toggle').textContent = S.voice ? '🎙' : '🙊';
   $('voice-toggle').title = S.voice ? '角色台词语音：开（点击关闭）' : '角色台词语音：关（点击开启）';
   const c = CHARS[S.charId] || CHARS.harune;
-  $('title-char-img').src = c.img;
+  setCharImg($('title-char-img'), c, 'full');
   $('title-speech').textContent = c.quote;
   $('title-voice-label').textContent = VOICE_PROFILES[c.id].label;
   $('map-char-name').textContent = c.name;
@@ -916,7 +940,7 @@ function renderChars(){
   const isChibi = artMode==='chibi';
   d.innerHTML = `
     <div class="char-portrait${isChibi?' chibi-mode':''}">
-      <img src="${isChibi?c.chibi:c.img}" alt="${c.name}">
+      ${charImgTag(c, isChibi ? 'chibi' : 'full')}
       ${isChibi && !unlocked ? '<div class="preview-ribbon">👀 预览中 · 尚未正式解锁</div>' : ''}
       <button class="art-toggle${unlocked?'':' preview'}" id="btn-art-toggle">${isChibi?'🖼 高清立绘':(unlocked?'🧸 Q版形象':'👀 预览 Q版')}</button>
     </div>
@@ -1195,21 +1219,21 @@ function prepTraining(stage, opts={}){
   $('train-stage-name').textContent = stage.name;
   $('train-act').textContent = stage.act;
   $('char-stage').classList.remove('chibi-mode');
-  $('train-char-img').src = T.char.img;
+  setCharImg($('train-char-img'), T.char, 'full');
   $('train-char-img').style.setProperty('--cglow',T.char.glow);
   const chibiReady = chibiUnlocked(T.char.id);
   $('btn-train-art').classList.toggle('preview', !chibiReady);
   $('btn-train-art').textContent = chibiReady ? '🧸 Q版形象' : '👀 预览 Q版';
   $('btn-train-art').onclick = ()=>{
     const on = $('char-stage').classList.toggle('chibi-mode');
-    $('train-char-img').src = on ? T.char.chibi : T.char.img;
+    setCharImg($('train-char-img'), T.char, on ? 'chibi' : 'full');
     $('btn-train-art').textContent = on ? '🖼 高清立绘' : (chibiReady ? '🧸 Q版形象' : '👀 预览 Q版');
     SFX.click();
     if(on && !chibiReady) toast(`👀 正在预览 ${T.char.name} 的 Q 版形象；好感达 ${CHIBI_AFF_REQUIRE} 或花 ${CHIBI_EARLY_COST} 金币可正式解锁`);
   };
   $('char-stage').querySelector('.glow').style.background = `radial-gradient(circle,${T.char.glow},transparent 70%)`;
   $('train-speech').textContent = T.char.quote;
-  $('story-img').src = T.char.img;
+  setCharImg($('story-img'), T.char, 'full');
   $('story-label').textContent = stage.act+' · '+stage.name;
   T.story = stage.story.slice();
   T.story.splice(Math.min(1,T.story.length),0,{who:T.char.name, text:T.char.quote});
@@ -1734,7 +1758,7 @@ function renderCodex(){
     const owned = charOwned(c.id), aff = chibiAff(c.id), unlocked = chibiUnlocked(c.id);
     const cell=document.createElement('button');
     cell.className='chibi-cell'+(selChar===c.id?' sel':'')+(unlocked?'':' locked')+(owned?'':' gacha-locked');
-    const visual = owned ? avatarHTML(c) : `<div class="chibi-lock"><img src="${c.img}" alt="${c.name}"><span class="lock-badge">🎡</span><small>转盘获得</small></div>`;
+    const visual = owned ? avatarHTML(c) : `<div class="chibi-lock">${charImgTag(c,'full')}<span class="lock-badge">🎡</span><small>转盘获得</small></div>`;
     cell.innerHTML=`${visual}<b>${c.name}${c.ssr?' ✨SSR':''}</b><small>${!owned?'🎡 转盘限定':unlocked?c.title:'🔒 好感 '+aff+' / '+CHIBI_AFF_REQUIRE}</small>`;
     cell.onclick=()=>{
       SFX.click();
@@ -1817,7 +1841,7 @@ function renderGacha(){
     const item = GACHA_POOL.find(p=>p.id===id);
     const card = document.createElement('div');
     card.className='gacha-char-card'+(c.ssr?' ssr':'');
-    card.innerHTML = `<img src="${c.chibi}" alt="${c.name}">
+    card.innerHTML = `${charImgTag(c,'avatar')}
       <div><b>${c.name} <span class="gp-rarity">${c.ssr?'SSR':'SR'}</span></b>
       <small>${c.title}${owned?' · 已拥有':' · 未获得'}</small>
       <small style="color:var(--gold)">概率 ${(item.weight/GACHA_TOTAL_WEIGHT*100).toFixed(1)}%</small></div>`;
@@ -1841,7 +1865,7 @@ function showGachaResult(results){
   if(results.length===1 && big){
     const c = CHARS[big.id];
     box.innerHTML = `<div class="gacha-win-card ${big.rarity}">
-      <img src="${c.img}" alt="${c.name}">
+      ${charImgTag(c,'full')}
       <div><div class="eyebrow">${big.rarity} · NEW PARTNER</div><h4>🎉 ${c.name}</h4>
       <p>${big.detail}</p><p style="font-size:11px;color:var(--muted)">${c.quote}</p>
       <button class="btn sm" id="btn-gacha-equip">⚡ 让 ${c.name} 出战</button></div></div>`;
@@ -2293,6 +2317,31 @@ document.addEventListener('keydown', e=>{
 document.addEventListener('pointerdown', e=>{
   if(phase==='exercise' && T.mode==='rhythm' && !e.target.closest('button')) rhythmHit();
 });
+
+/* ---------------- 安装为桌面应用（PWA，浏览器支持时显示安装按钮） ---------------- */
+let installPrompt = null;
+const installBtn = $('btn-install');
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault();
+  installPrompt = e;
+  if(installBtn) installBtn.hidden = false;
+});
+window.addEventListener('appinstalled', ()=>{
+  installPrompt = null;
+  if(installBtn) installBtn.hidden = true;
+  toast('📲 已安装：之后可从桌面图标直接启动，离线也能打开');
+});
+if(installBtn) installBtn.onclick = async ()=>{
+  SFX.click();
+  if(!installPrompt){
+    toast('当前浏览器未弹出安装入口：可在浏览器菜单里选择「安装应用 / 添加到主屏幕」');
+    return;
+  }
+  installPrompt.prompt();
+  try{ await installPrompt.userChoice; }catch(e){}
+  installPrompt = null;
+  installBtn.hidden = true;
+};
 
 /* ---------------- 对外接口（多人联机模块） ---------------- */
 window.SweatGame = {

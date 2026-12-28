@@ -24,6 +24,7 @@
 
 ## 🚀 快速开始
 
+- **在线直接玩**：<https://xiaopei-09.github.io/ran-dong-ci-yuan/>（GitHub Pages，HTTPS，摄像头体感可直接用；支持安装为桌面/主屏应用）
 1. **直接玩**：双击打开 `index.html`。节奏按键 / 自由计数两种模式立刻可用，配音正常。
 2. **想用摄像头体感**：浏览器在 `file://` 下通常会拦截摄像头，请在项目目录起一个本地服务：
 
@@ -53,10 +54,14 @@
 ├── plan.js               # 减脂与饮食计划
 ├── voice-manifest.js     # 配音清单：charId|台词 → 音频路径
 ├── voice-preview.html    # 159 句配音试听页
+├── manifest.webmanifest  # PWA 清单（应用名、图标、独立窗口）
+├── sw.js                 # Service Worker：应用壳离线缓存（不缓存配音）
 ├── assets/               # 立绘、Q 版与头像、配音 WAV
 │   ├── voice/<id>/*.wav
-│   └── chibi/
-└── tools/                # 台词提取与校验脚本
+│   ├── chibi/
+│   ├── opt/              # 轻量 WebP 派生图（960 立绘 / 128 头像 / 560 Q 版），原图不动
+│   └── icons/            # favicon、Apple Touch 与 PWA 图标
+└── tools/                # 台词提取、校验与优化图生成脚本
 ```
 
 ## 🛠 技术说明
@@ -65,6 +70,8 @@
 - **体感判定**：`getUserMedia` 取帧 → 画布灰度差分 → 本地计算动作幅度；另附节奏按键与自由计数作为等价替代。
 - **本地联机**：`BroadcastChannel` + `localStorage` 双通道，仅限同一浏览器的多个标签页，不提供跨网络联机。
 - **音效 / 语音**：Web Audio 合成音效；配音用 `<audio>` 播放，回退时用 Web Speech API。
+- **首屏与加载优化**：界面图片统一走 `assets/opt/` 的 WebP 派生图（标题立绘 ~140 KB，原 PNG 5 MB；头像 128px 约 4 KB），原图仅在回退时加载；原始高清立绘与 Q 版 PNG 一张未改。
+- **像 App 一样安装**：`manifest.webmanifest` + `sw.js` 提供独立窗口、桌面图标与离线应用壳；离线时仅核心界面可用，未缓存的立绘与配音会自动回退到原图或浏览器语音合成。Service Worker 不缓存 159 条 WAV，避免占用大量设备存储。
 
 ## ⚠️ 如实说明
 

@@ -1,0 +1,21 @@
+{
+  "name": "燃动次元 · SWEAT HEROES",
+  "short_name": "燃动次元",
+  "description": "摄像头体感 × 二次元 RPG 的网页健身游戏：20 位角色、13 个关卡、Q 版奖励、转盘与角色配音",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090b1f",
+  "theme_color": "#120e30",
+  "categories": ["games", "fitness", "lifestyle"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
