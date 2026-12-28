@@ -868,12 +868,51 @@ const VOICE = (() => {
       .concat(c.lines.map((t,i)=>({ label:'训练应援 '+(i+1)+'/'+c.lines.length, text:t, mood:'cheer' })))
       .concat([{ label:'胜利台词', text:c.win, mood:'win' }]);
   }
+  /* 训练指令声线：训练中喊话只调用该角色已录制的配音台词（与初遇／应援／必杀／胜利同一副声线），
+     避免动态指令句退回到系统合成音、与角色语音听起来像两个人 */
+  let cueIdx = {}, cuePrev = {}, cueLast = {};
+  function cleanLine(t){ return String(t||'').replace(/^[「『"']+|[」』"']+$/g,'').trim(); }
+  function trainCue(charId, kind, opts){
+    opts = opts || {};
+    const c = CHARS[charId], bank = clips();
+    if(!c || !S.voice || !bank) return '';
+    const owned = t => !!(t && bank[charId + '|' + cleanLine(t)]);
+    const lines = (c.lines || []).filter(owned);
+    const pool = lines.length ? lines : [c.quote, c.win].filter(owned);
+    if(!pool.length) return '';
+    const prefer = kind === 'hold'
+      ? /稳|呼吸|坚持|沉|核心|别急|收势|吐气|静|慢/
+      : /节奏|节拍|跟|一起|别停|别收|冲|顶住|拍|动起来|继续|气势/;
+    const n = pool.length, sk = charId + ':' + kind, base = cueIdx[sk] || 0;
+    const prev = cuePrev[charId], last = cueLast[sk];
+    let pick = -1;
+    /* 依次放宽：贴合动作类型且不是上一句 → 任意不是上一句 → 仅避开同类上一次 → 轮转兜底 */
+    const rules = [
+      t => t !== prev && t !== last && prefer.test(t),
+      t => t !== prev && t !== last,
+      t => t !== prev,
+      () => true
+    ];
+    for(const rule of rules){
+      for(let step = 0; step < n && pick < 0; step++){
+        const i = (base + step) % n;
+        if(rule(pool[i])) pick = i;
+      }
+      if(pick >= 0) break;
+    }
+    cueIdx[sk] = (pick + 1) % n;
+    cueLast[sk] = pool[pick];
+    cuePrev[charId] = pool[pick];
+    const text = pool[pick];
+    speak(charId, text, { throttle: opts.throttle || 1.2, mood:'cheer', bubble: opts.bubble });
+    return text;
+  }
   function shortName(v){
     return String((v && (v.name || v.voiceURI)) || '默认音色')
       .replace(/^Microsoft\s+/i,'').replace(/\s*\([^)]*(?:Natural|Online|Desktop|Chinese|Mainland|Simplified)[^)]*\)/gi,'')
       .replace(/\s*-\s*Chinese.*$/i,'').replace(/\s+(?:Online|Desktop|Natural|Mobile)\b.*$/i,'').trim() || '默认音色';
   }
-  return { supported, refresh, list:chineseVoices, assignment, pick, params, voiceGender, timbreBias, speak, stop, hide, lineList,
+  return { supported, refresh, list:chineseVoices, assignment, pick, params, voiceGender, timbreBias, speak, stop, hide, lineList, trainCue,
     lineTone, subMood, actCurve, splitLine, perform, playCast, setCharVoice, setVoiceActing, resetCharVoice, shortName, get voices(){ return voices; } };
 })();
 
@@ -1414,8 +1453,9 @@ function startExercise(){
   $('motion-hint').textContent = T.mode==='motion' ? '正在校准静止背景…保持稳定 1 秒' :
     (T.ex.hold?'每拍保持住姿势，坚持就是胜利！':'跟着示范动起来，动作幅度越大能量越高');
   const exLine = T.ex.hold ? '「稳住核心，慢慢呼吸～」' : '「'+T.ex.name+'，跟我一起！」';
-  $('train-speech').textContent = exLine;
-  VOICE.speak(T.char.id, exLine, {throttle:1.5, mood:'cheer'});
+  const cue = VOICE.trainCue(T.char.id, T.ex.hold ? 'hold' : 'go', { throttle:1.5 });
+  $('train-speech').textContent = cue || exLine;
+  if(!cue) VOICE.speak(T.char.id, exLine, {throttle:1.5, mood:'cheer'});
   phase='exercise';
   updateGoalHUD();
 }
