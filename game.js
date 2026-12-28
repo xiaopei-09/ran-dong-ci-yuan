@@ -220,7 +220,7 @@ const VOICE_PROFILES = {
   satsuki:   { label:'柔暖治愈系 · 月华女声', tone:'柔暖治愈', arch:'yuru',    slot:'yaoyao',   gender:'female', pitch:1.26, rate:0.86, volume:0.92, hint:['yaoyao','xiaoxiao','female','女'] },
   yuto:      { label:'热血少年系 · 篮球王牌', tone:'热血少年', arch:'shounen', slot:'yunxi',    gender:'male',   pitch:0.84, rate:1.24, volume:1.00, hint:['yunxi','kangkang','male','男'] },
   ritsu:     { label:'松弛律动系 · 街舞青年', tone:'松弛律动', arch:'dandy',   slot:'yunjian',  gender:'male',   pitch:0.92, rate:1.06, volume:0.94, hint:['yunjian','yunxi','male','男'] },
-  shuya:     { label:'魅惑御姐系 · 哥特贝斯', tone:'魅惑御姐', arch:'femme',   slot:'huihui',   gender:'female', pitch:0.78, rate:0.86, volume:0.92, hint:['huihui','xiaoxiao','female','女'] },
+  shuya:     { label:'暗黑戏剧系 · 哥特贝斯', tone:'暗黑戏剧', arch:'goth',    slot:'huihui',   gender:'female', pitch:0.74, rate:0.82, volume:0.90, hint:['huihui','xiaoxiao','female','女'] },
   mia:       { label:'电波机敏系 · 赛博少女', tone:'电波机敏', arch:'cyber',   slot:'xiaoyi',   gender:'female', pitch:1.44, rate:1.30, volume:0.98, hint:['xiaoyi','xiaoxiao','female','女'] },
   shenyan:   { label:'温润国风系 · 太极少年', tone:'温润国风', arch:'wuxia',   slot:'yunxi',    gender:'male',   pitch:0.86, rate:0.84, volume:0.94, hint:['yunxi','yunjian','male','男'] },
   louis:     { label:'优雅宫廷系 · 贵族王子', tone:'优雅宫廷', arch:'noble',   slot:'yunxi',    gender:'male',   pitch:1.06, rate:0.90, volume:0.96, hint:['yunxi','male','男'] },
