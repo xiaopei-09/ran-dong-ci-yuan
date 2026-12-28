@@ -220,7 +220,7 @@ const VOICE_PROFILES = {
   satsuki:   { label:'柔暖治愈系 · 月华女声', tone:'柔暖治愈', arch:'yuru',    slot:'yaoyao',   gender:'female', pitch:1.26, rate:0.86, volume:0.92, hint:['yaoyao','xiaoxiao','female','女'] },
   yuto:      { label:'热血少年系 · 篮球王牌', tone:'热血少年', arch:'shounen', slot:'yunxi',    gender:'male',   pitch:0.84, rate:1.24, volume:1.00, hint:['yunxi','kangkang','male','男'] },
   ritsu:     { label:'松弛律动系 · 街舞青年', tone:'松弛律动', arch:'dandy',   slot:'yunjian',  gender:'male',   pitch:0.92, rate:1.06, volume:0.94, hint:['yunjian','yunxi','male','男'] },
-  shuya:     { label:'暗黑戏剧系 · 哥特贝斯', tone:'暗黑戏剧', arch:'goth',    slot:'yunjian',  gender:'male',   pitch:0.58, rate:0.80, volume:0.90, hint:['yunjian','dali','male','男'] },
+  shuya:     { label:'魅惑御姐系 · 哥特贝斯', tone:'魅惑御姐', arch:'femme',   slot:'huihui',   gender:'female', pitch:0.78, rate:0.86, volume:0.92, hint:['huihui','xiaoxiao','female','女'] },
   mia:       { label:'电波机敏系 · 赛博少女', tone:'电波机敏', arch:'cyber',   slot:'xiaoyi',   gender:'female', pitch:1.44, rate:1.30, volume:0.98, hint:['xiaoyi','xiaoxiao','female','女'] },
   shenyan:   { label:'温润国风系 · 太极少年', tone:'温润国风', arch:'wuxia',   slot:'yunxi',    gender:'male',   pitch:0.86, rate:0.84, volume:0.94, hint:['yunxi','yunjian','male','男'] },
   louis:     { label:'优雅宫廷系 · 贵族王子', tone:'优雅宫廷', arch:'noble',   slot:'yunxi',    gender:'male',   pitch:1.06, rate:0.90, volume:0.96, hint:['yunxi','male','男'] },
@@ -1032,12 +1032,16 @@ function renderChars(){
 function renderVoiceGallery(){
   const box = $('voice-gallery-list'); if(!box) return;
   const chars = Object.values(CHARS).filter(c=>charOwned(c.id));
-  const shown = galleryArch==='all' ? chars : chars.filter(c=>VOICE_PROFILES[c.id].arch===galleryArch);
+  const archCounts = {};
+  chars.forEach(c=>{ const k = (VOICE_PROFILES[c.id]||{}).arch; archCounts[k] = (archCounts[k]||0) + 1; });
+  const archKeys = Object.keys(VOICE_ARCHETYPES).filter(k=>archCounts[k]);
+  if(galleryArch!=='all' && !archCounts[galleryArch]) galleryArch = 'all';
+  const shown = galleryArch==='all' ? chars : chars.filter(c=>(VOICE_PROFILES[c.id]||{}).arch===galleryArch);
   const tb = $('voice-gallery-toolbar');
   if(tb){
     tb.innerHTML = `<button class="vp-mode-btn" id="vg-cast-play">${castPlaying?'⏹ 停止连播':'▶ 连播当前声优 Cast'}</button>
       <select id="vg-arch-filter" title="按声优系别筛选"><option value="all">全部系别（${chars.length}）</option>`
-      + Object.entries(VOICE_ARCHETYPES).map(([k,a])=>`<option value="${k}"${galleryArch===k?' selected':''}>${a.label}（${chars.filter(c=>VOICE_PROFILES[c.id].arch===k).length}）</option>`).join('')
+      + archKeys.map(k=>`<option value="${k}"${galleryArch===k?' selected':''}>${VOICE_ARCHETYPES[k].label}（${archCounts[k]}）</option>`).join('')
       + `</select>
       <button class="vp-mode-btn${S.voiceActing?'':' off'}" id="vg-acting-toggle">${S.voiceActing?'🎭 剧场演出：开':'🎭 剧场演出：关'}</button>`;
     $('vg-cast-play').onclick = ()=>{
@@ -1057,8 +1061,8 @@ function renderVoiceGallery(){
   }
   const legend = $('voice-archetype-legend');
   if(legend){
-    legend.innerHTML = Object.entries(VOICE_ARCHETYPES)
-      .map(([k,a])=>`<button class="vg-legend-chip${galleryArch===k?' sel':''}" data-arch="${k}" title="${a.desc}">${a.label}</button>`).join('');
+    legend.innerHTML = archKeys
+      .map(k=>{ const a = VOICE_ARCHETYPES[k]; return `<button class="vg-legend-chip${galleryArch===k?' sel':''}" data-arch="${k}" title="${a.desc}">${a.label}</button>`; }).join('');
     legend.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{
       galleryArch = galleryArch===b.dataset.arch ? 'all' : b.dataset.arch;
       SFX.click(); renderVoiceGallery();

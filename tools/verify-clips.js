@@ -51,7 +51,7 @@ let ok = 0; const bad = [];
 checks.forEach(([id, text]) => {
   const key = id + '|' + clean(text);
   const file = clips[key];
-  const exists = file && fs.existsSync(path.join(ROOT, file));
+  const exists = file && fs.existsSync(path.join(ROOT, file.split('?')[0]));
   if(exists) ok++; else bad.push({ id, text: clean(text), file: file || '(no key)' });
 });
 
